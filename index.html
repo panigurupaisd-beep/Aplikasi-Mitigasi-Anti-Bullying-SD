@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SDN JAWA 5 - Mitigasi & Pelaporan Anti-Bullying</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    /* Animasi halus untuk transisi tab */
+    .fade-in {
+      animation: fadeIn 0.25s ease-in-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Toast Notification (Pengganti alert) -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm bg-slate-900 text-white px-5 py-3.5 rounded-2xl shadow-xl border border-slate-700 flex items-center gap-3 transition-all">
+    <span id="toast-icon" class="text-xl">✅</span>
+    <span id="toast-msg" class="text-sm font-medium">Pesan notifikasi</span>
+  </div>
+
+  <!-- Header & Navigasi Utama -->
+  <header class="bg-white/90 backdrop-blur-md border-b border-slate-200 sticky top-0 z-40">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <!-- Logo Sekolah SDN JAWA 5 -->
+        <div class="w-12 h-12 rounded-2xl bg-white border border-slate-200 flex items-center justify-center shadow-sm overflow-hidden shrink-0 p-0.5">
+          <img src="LOGO JAWA 5 PNG (2).jpg" alt="Logo SDN JAWA 5" class="w-full h-full object-contain" onerror="this.onerror=null; this.src='https://placehold.co/96x96/f59e0b/ffffff?text=SDN+5';" />
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-lg font-extrabold tracking-tight text-slate-900 leading-tight">SDN JAWA 5</h1>
+            <span class="px-2 py-0.5 rounded-full bg-teal-50 text-teal-700 border border-teal-200 text-[10px] font-bold tracking-wide">by Abu Rahmi</span>
+          </div>
+          <p class="text-xs text-slate-500 font-medium">Sistem Mitigasi & Pelaporan Anti-Bullying (TPPK)</p>
+        </div>
+      </div>
+
+      <!-- Menu Navigasi Tab -->
+      <nav class="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
+        <button onclick="switchTab('lapor')" id="tab-btn-lapor" class="tab-btn px-3.5 py-2 rounded-xl text-sm font-semibold transition whitespace-nowrap bg-teal-600 text-white shadow-sm">
+          📝 Berani Lapor
+        </button>
+        <button onclick="switchTab('mitigasi')" id="tab-btn-mitigasi" class="tab-btn px-3.5 py-2 rounded-xl text-sm font-semibold transition whitespace-nowrap text-slate-600 hover:bg-slate-100">
+          <span class="lock-icon">🔒</span> 🛡️ Peta Mitigasi
+        </button>
+        <button onclick="switchTab('dashboard')" id="tab-btn-dashboard" class="tab-btn px-3.5 py-2 rounded-xl text-sm font-semibold transition whitespace-nowrap text-slate-600 hover:bg-slate-100">
+          <span class="lock-icon">🔒</span> 📊 Data TPPK (<span id="badge-count">0</span>)
+        </button>
+        <button onclick="switchTab('gdrive')" id="tab-btn-gdrive" class="tab-btn px-3.5 py-2 rounded-xl text-sm font-semibold transition whitespace-nowrap text-slate-600 hover:bg-slate-100">
+          <span class="lock-icon">🔒</span> ☁️ Google Drive
+        </button>
+        <button onclick="logoutAdmin()" id="btn-logout-admin" class="hidden px-3 py-2 rounded-xl text-xs font-bold bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-100 transition whitespace-nowrap" title="Kunci kembali menu Admin">
+          🔓 Kunci
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Modal Login Admin TPPK -->
+  <div id="admin-login-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 fade-in">
+      <div class="text-center mb-5">
+        <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto mb-3 text-2xl border border-amber-200">
+          🔒
+        </div>
+        <h3 class="text-lg font-extrabold text-slate-900">Akses Khusus Admin TPPK</h3>
+        <p class="text-xs text-slate-500 mt-1">Masukkan PIN/Kata Sandi Admin untuk membuka Peta Mitigasi, Data TPPK, dan Pengaturan Google Drive.</p>
+      </div>
+      <form onsubmit="handleAdminLogin(event)" class="space-y-4">
+        <div>
+          <input type="password" id="admin-pin-input" placeholder="Masukkan PIN Admin" required class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none text-sm text-center font-bold tracking-widest" />
+          <p id="admin-pin-error" class="text-xs text-rose-600 font-semibold mt-1.5 hidden text-center">PIN salah! Silakan coba lagi.</p>
+        </div>
+        <div class="flex gap-2">
+          <button type="button" onclick="closeAdminModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition">
+            Batal
+          </button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm shadow-sm transition">
+            Buka Akses
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Konten Utama -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+    <!-- Status Koneksi Google Drive Banner -->
+    <div id="gdrive-status-banner" class="mb-6 bg-amber-50 border border-amber-200 rounded-2xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 text-sm text-amber-900">
+        <span class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse" id="gdrive-dot"></span>
+        <span id="gdrive-status-text">Mode Lokal Aktif — Laporan tersimpan di perangkat ini. Hubungkan ke Google Drive agar tersinkron otomatis.</span>
+      </div>
+      <button onclick="switchTab('gdrive')" class="text-xs font-bold text-amber-800 bg-amber-200/70 hover:bg-amber-200 px-3 py-1.5 rounded-xl transition self-start sm:self-auto whitespace-nowrap">
+        Atur Google Drive →
+      </button>
+    </div>
+
+    <!-- ==================== TAB 1: FORM BERANI LAPOR ==================== -->
+    <section id="tab-lapor" class="fade-in space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        <!-- Form Kartu Berani Lapor -->
+        <div class="lg:col-span-2 bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-200">
+          <div class="mb-6">
+            <span class="inline-block px-3 py-1 rounded-full bg-teal-50 text-teal-700 text-xs font-bold mb-2">Aman & Rahasia</span>
+            <h2 class="text-2xl font-extrabold text-slate-900">Kartu Berani Lapor</h2>
+            <p class="text-sm text-slate-500 mt-1">Ceritakan apa yang kamu lihat atau alami. Identitasmu aman dan hanya dibaca oleh Guru TPPK.</p>
+          </div>
+
+          <form id="report-form" onsubmit="handleReportSubmit(event)" class="space-y-5">
+            <!-- Pilihan Anonim -->
+            <label class="flex items-center gap-3 p-3.5 rounded-2xl bg-slate-50 border border-slate-200 cursor-pointer hover:bg-slate-100 transition">
+              <input type="checkbox" id="is-anon" onchange="toggleAnon()" class="w-5 h-5 rounded text-teal-600 focus:ring-teal-500" />
+              <div>
+                <p class="text-sm font-bold text-slate-800">Rahasiakan namaku (Anonim)</p>
+                <p class="text-xs text-slate-500">Centang jika kamu masih takut menyebutkan nama</p>
+              </div>
+            </label>
+
+            <!-- Input Nama & Kelas -->
+            <div id="reporter-identity" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Nama Pelapor</label>
+                <input type="text" id="reporter-name" placeholder="Contoh: Budi Santoso" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Kelas / Peran</label>
+                <select id="reporter-role" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 outline-none text-sm bg-white">
+                  <option value="Siswa Kelas 1">Siswa Kelas 1</option>
+                  <option value="Siswa Kelas 2">Siswa Kelas 2</option>
+                  <option value="Siswa Kelas 3">Siswa Kelas 3</option>
+                  <option value="Siswa Kelas 4">Siswa Kelas 4</option>
+                  <option value="Siswa Kelas 5" selected>Siswa Kelas 5</option>
+                  <option value="Siswa Kelas 6">Siswa Kelas 6</option>
+                  <option value="Orang Tua / Wali">Orang Tua / Wali</option>
+                  <option value="Guru / Staf Sekolah">Guru / Staf Sekolah</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Jenis Perundungan -->
+            <div>
+              <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Apa yang terjadi?</label>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                <label class="cursor-pointer">
+                  <input type="radio" name="category" value="Verbal (Ejekan/Hinaan)" class="peer sr-only" checked />
+                  <div class="p-3 rounded-2xl border-2 border-slate-200 peer-checked:border-teal-500 peer-checked:bg-teal-50 text-center transition hover:bg-slate-50">
+                    <div class="text-2xl mb-1">🗣️</div>
+                    <div class="text-xs font-bold text-slate-700">Diejek / Kasar</div>
+                  </div>
+                </label>
+                <label class="cursor-pointer">
+                  <input type="radio" name="category" value="Fisik (Pukul/Dorong)" class="peer sr-only" />
+                  <div class="p-3 rounded-2xl border-2 border-slate-200 peer-checked:border-teal-500 peer-checked:bg-teal-50 text-center transition hover:bg-slate-50">
+                    <div class="text-2xl mb-1">✋</div>
+                    <div class="text-xs font-bold text-slate-700">Dipukul / Dorong</div>
+                  </div>
+                </label>
+                <label class="cursor-pointer">
+                  <input type="radio" name="category" value="Sosial (Dikucilkan)" class="peer sr-only" />
+                  <div class="p-3 rounded-2xl border-2 border-slate-200 peer-checked:border-teal-500 peer-checked:bg-teal-50 text-center transition hover:bg-slate-50">
+                    <div class="text-2xl mb-1">😔</div>
+                    <div class="text-xs font-bold text-slate-700">Dikucilkan</div>
+                  </div>
+                </label>
+                <label class="cursor-pointer">
+                  <input type="radio" name="category" value="Siber (Pesan/Medsos)" class="peer sr-only" />
+                  <div class="p-3 rounded-2xl border-2 border-slate-200 peer-checked:border-teal-500 peer-checked:bg-teal-50 text-center transition hover:bg-slate-50">
+                    <div class="text-2xl mb-1">📱</div>
+                    <div class="text-xs font-bold text-slate-700">Lewat HP/Game</div>
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            <!-- Lokasi & Tanggal -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Lokasi Kejadian</label>
+                <select id="incident-location" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 outline-none text-sm bg-white">
+                  <option value="Di Dalam Kelas">Di Dalam Kelas</option>
+                  <option value="Kantin Sekolah">Kantin Sekolah</option>
+                  <option value="Toilet / Kamar Mandi">Toilet / Kamar Mandi</option>
+                  <option value="Lapangan / Taman">Lapangan / Taman</option>
+                  <option value="Lorong / Tangga">Lorong / Tangga</option>
+                  <option value="Gerbang / Perjalanan Pulang">Gerbang / Perjalanan Pulang</option>
+                  <option value="Media Sosial / Grup WA">Media Sosial / Grup WA</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Tingkat Urgensi</label>
+                <select id="incident-urgency" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 outline-none text-sm bg-white">
+                  <option value="Sedang">Butuh Didengar (Normal)</option>
+                  <option value="Tinggi">Bahaya / Segera Bantu!</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Kronologi -->
+            <div>
+              <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Ceritakan Singkat Kejadiannya</label>
+              <textarea id="incident-desc" rows="3" required placeholder="Tuliskan apa yang terjadi dan kapan waktunya..." class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 outline-none text-sm resize-none"></textarea>
+            </div>
+
+            <!-- Tombol Kirim -->
+            <button type="submit" id="submit-btn" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white font-bold text-sm shadow-lg shadow-teal-600/20 transition flex items-center justify-center gap-2">
+              <span>Kirim Laporan Aman</span>
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5" />
+              </svg>
+            </button>
+          </form>
+        </div>
+
+        <!-- Panel Samping Info Dukungan -->
+        <div class="space-y-4">
+          <div class="bg-gradient-to-br from-indigo-600 to-violet-700 rounded-3xl p-6 text-white shadow-md">
+            <h3 class="font-bold text-lg mb-2">Kamu Tidak Sendiri! 💙</h3>
+            <p class="text-indigo-100 text-sm leading-relaxed mb-4">
+              Melapor bukan berarti mengadu, tapi cara berani menjaga diri sendiri dan teman agar sekolah tetap menyenangkan.
+            </p>
+            <div class="space-y-2 text-xs font-medium bg-white/15 rounded-2xl p-3.5">
+              <p>✅ 1. Jangan membalas dengan kekerasan</p>
+              <p>✅ 2. Pergi ke tempat ramai / ada guru</p>
+              <p>✅ 3. Kirim laporan lewat halaman ini</p>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm">
+            <h3 class="font-bold text-slate-900 mb-3 text-sm">Alur Penanganan TPPK</h3>
+            <ol class="space-y-3 text-xs text-slate-600">
+              <li class="flex gap-2.5">
+                <span class="w-5 h-5 rounded-full bg-teal-100 text-teal-700 font-bold flex items-center justify-center shrink-0">1</span>
+                <span><strong>Penerimaan:</strong> Laporan masuk ke Guru TPPK & tersinkron ke Google Drive.</span>
+              </li>
+              <li class="flex gap-2.5">
+                <span class="w-5 h-5 rounded-full bg-teal-100 text-teal-700 font-bold flex items-center justify-center shrink-0">2</span>
+                <span><strong>Klarifikasi:</strong> Guru mendengar cerita secara terpisah dan tenang.</span>
+              </li>
+              <li class="flex gap-2.5">
+                <span class="w-5 h-5 rounded-full bg-teal-100 text-teal-700 font-bold flex items-center justify-center shrink-0">3</span>
+                <span><strong>Pemulihan:</strong> Pendampingan anak dan komunikasi dengan orang tua.</span>
+              </li>
+            </ol>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: PETA MITIGASI ==================== -->
+    <section id="tab-mitigasi" class="hidden fade-in space-y-6">
+      <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+          <div>
+            <h2 class="text-2xl font-extrabold text-slate-900">Checklist Mitigasi Pencegahan</h2>
+            <p class="text-sm text-slate-500 mt-1">Program harian & mingguan Tim Pencegahan dan Penanganan Kekerasan (TPPK).</p>
+          </div>
+          <div class="bg-teal-50 px-4 py-2 rounded-2xl border border-teal-100">
+            <span class="text-xs font-bold text-teal-700">Progres Kesiapan: <span id="mitigasi-progress">0%</span></span>
+          </div>
+        </div>
+
+        <div id="mitigasi-list" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Dirender oleh JavaScript -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: DASHBOARD TPPK ==================== -->
+    <section id="tab-dashboard" class="hidden fade-in space-y-6">
+      <!-- Ringkasan Statistik -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm">
+          <p class="text-xs font-bold text-slate-500 uppercase">Total Laporan</p>
+          <p id="stat-total" class="text-3xl font-extrabold text-slate-900 mt-1">0</p>
+        </div>
+        <div class="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm">
+          <p class="text-xs font-bold text-amber-600 uppercase">Perlu Ditangani</p>
+          <p id="stat-pending" class="text-3xl font-extrabold text-amber-600 mt-1">0</p>
+        </div>
+        <div class="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm">
+          <p class="text-xs font-bold text-emerald-600 uppercase">Selesai / Pulih</p>
+          <p id="stat-done" class="text-3xl font-extrabold text-emerald-600 mt-1">0</p>
+        </div>
+        <div class="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm">
+          <p class="text-xs font-bold text-indigo-600 uppercase">Tersinkron Drive</p>
+          <p id="stat-synced" class="text-3xl font-extrabold text-indigo-600 mt-1">0</p>
+        </div>
+      </div>
+
+      <!-- Tabel Laporan -->
+      <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+          <h2 class="text-lg font-extrabold text-slate-900">Daftar Laporan Masuk</h2>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="exportToCSV()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">
+              📥 Unduh CSV (Untuk Drive)
+            </button>
+            <button onclick="clearAllReports()" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition">
+              🗑️ Hapus Semua
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse min-w-[650px]">
+            <thead>
+              <tr class="border-b border-slate-200 text-xs uppercase text-slate-500">
+                <th class="py-3 px-3">Waktu</th>
+                <th class="py-3 px-3">Pelapor</th>
+                <th class="py-3 px-3">Kategori & Lokasi</th>
+                <th class="py-3 px-3">Keterangan</th>
+                <th class="py-3 px-3">Status</th>
+                <th class="py-3 px-3 text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="reports-tbody" class="text-sm divide-y divide-slate-100">
+              <!-- Diisi oleh JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: INTEGRASI GOOGLE DRIVE ==================== -->
+    <section id="tab-gdrive" class="hidden fade-in space-y-6">
+      <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm">
+        <div class="flex items-start gap-4 mb-6">
+          <div class="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 text-2xl">
+            ☁️
+          </div>
+          <div>
+            <h2 class="text-2xl font-extrabold text-slate-900">Hubungkan ke Google Drive</h2>
+            <p class="text-sm text-slate-500 mt-1">Setiap laporan yang masuk akan otomatis dikirim dan dicatat ke Google Spreadsheet / Google Drive sekolah Anda menggunakan Google Apps Script (Gratis & Aman).</p>
+          </div>
+        </div>
+
+        <!-- Input URL Webhook -->
+        <div class="bg-slate-50 p-5 rounded-2xl border border-slate-200 mb-6">
+          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">URL Web App Google Apps Script</label>
+          <div class="flex flex-col sm:flex-row gap-3">
+            <input type="url" id="gas-url-input" placeholder="https://script.google.com/macros/s/AKfycb.../exec" class="flex-1 px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none text-sm bg-white" />
+            <button onclick="saveGDriveUrl()" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm transition whitespace-nowrap">
+              Simpan Koneksi
+            </button>
+          </div>
+          <p class="text-xs text-slate-500 mt-2">Kosongkan jika Anda ingin kembali ke mode penyimpanan lokal (browser).</p>
+        </div>
+
+        <!-- Panduan & Skrip Siap Salin -->
+        <div class="space-y-4">
+          <h3 class="font-bold text-slate-900 text-sm">Panduan Singkat Pemasangan (3 Menit):</h3>
+          <ol class="list-decimal list-inside space-y-1.5 text-sm text-slate-600">
+            <li>Buka <strong>Google Drive</strong> → Klik <strong>Baru</strong> → <strong>Google Spreadsheet</strong>.</li>
+            <li>Di dalam Spreadsheet, klik menu <strong>Ekstensi</strong> → <strong>Apps Script</strong>.</li>
+            <li>Hapus semua kode yang ada, lalu salin & tempel kode di bawah ini:</li>
+          </ol>
+
+          <div class="relative">
+            <pre id="gas-code" class="bg-slate-900 text-slate-100 p-4 rounded-2xl text-xs overflow-x-auto leading-relaxed">function doPost(e) {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+  var data = JSON.parse(e.postData.contents);
+  
+  // Buat header otomatis jika baris pertama kosong
+  if (sheet.getLastRow() === 0) {
+    sheet.appendRow(["ID", "Waktu", "Pelapor", "Peran", "Kategori", "Lokasi", "Urgensi", "Deskripsi", "Status"]);
+  }
+  
+  sheet.appendRow([
+    data.id, data.timestamp, data.reporterName, data.reporterRole,
+    data.category, data.location, data.urgency, data.description, data.status
+  ]);
+  
+  return ContentService.createTextOutput(JSON.stringify({ status: "success" }))
+    .setMimeType(ContentService.MimeType.JSON);
+}</pre>
+            <button onclick="copyGasCode()" class="absolute top-3 right-3 px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-xs font-semibold transition">
+              Salin Kode
+            </button>
+          </div>
+
+          <ol start="4" class="list-decimal list-inside space-y-1.5 text-sm text-slate-600">
+            <li>Klik <strong>Terapkan (Deploy)</strong> → <strong>Deployment Baru</strong> → Pilih jenis <strong>Aplikasi Web</strong>.</li>
+            <li>Pada bagian <em>Yang memiliki akses</em>, pilih <strong>Siapa saja (Anyone)</strong> → Klik <strong>Terapkan</strong>.</li>
+            <li>Salin <strong>URL Aplikasi Web</strong> yang muncul, lalu tempel pada kolom di atas.</li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-500">
+    SDN JAWA 5 Martapura • Sistem Mitigasi & Pelaporan Anti-Bullying • <span class="font-semibold text-teal-700">by Abu Rahmi</span>
+  </footer>
+
+  <script>
+    // ==================== STATE & DATA ====================
+    const STORAGE_KEY_REPORTS = 'sahabat_aman_reports_v1';
+    const STORAGE_KEY_MITIGASI = 'sahabat_aman_mitigasi_v1';
+    const STORAGE_KEY_GAS_URL = 'sahabat_aman_gas_url';
+    const ADMIN_PIN = 'tppk123'; // Ganti PIN Admin TPPK di sini sesuai kebutuhan
+
+    let reports = JSON.parse(localStorage.getItem(STORAGE_KEY_REPORTS) || '[]');
+    let gasUrl = localStorage.getItem(STORAGE_KEY_GAS_URL) || '';
+    let isAdminUnlocked = sessionStorage.getItem('tppk_admin_unlocked') === 'true';
+    let pendingTab = null;
+
+    const defaultMitigasi = [
+      { id: 1, title: 'Patroli Titik Rawan', desc: 'Guru piket memantau area toilet, kantin, dan tangga saat jam istirahat.', done: true },
+      { id: 2, title: 'Poster Kesepakatan Kelas', desc: 'Setiap kelas menempel aturan ramah teman yang ditandatangani semua siswa.', done: true },
+      { id: 3, title: 'Kotak Berani Lapor Fisik', desc: 'Tersedia kotak tertutup di dekat UKS/Perpustakaan untuk laporan kertas.', done: false },
+      { id: 4, title: 'Duta Anti-Bullying', desc: 'Pemilihan perwakilan siswa kelas 4-6 sebagai teladan kebaikan.', done: false },
+      { id: 5, title: 'Edukasi Bercanda vs Bullying', desc: 'Penyisipan materi empati pada apel pagi atau kegiatan P5.', done: false },
+      { id: 6, title: 'Sosialisasi Orang Tua', desc: 'Informasi tanda-tanda perundungan saat pertemuan wali murid.', done: false }
+    ];
+
+    let mitigasiItems = JSON.parse(localStorage.getItem(STORAGE_KEY_MITIGASI)) || defaultMitigasi;
+
+    // ==================== INISIALISASI ====================
+    window.onload = function () {
+      document.getElementById('gas-url-input').value = gasUrl;
+      updateGDriveBanner();
+      updateAdminUI();
+      renderMitigasi();
+      renderDashboard();
+    };
+
+    // ==================== KEAMANAN & NAVIGASI TAB ====================
+    function updateAdminUI() {
+      document.querySelectorAll('.lock-icon').forEach(el => {
+        el.classList.toggle('hidden', isAdminUnlocked);
+      });
+      document.getElementById('btn-logout-admin').classList.toggle('hidden', !isAdminUnlocked);
+    }
+
+    function openAdminModal(targetTab) {
+      pendingTab = targetTab;
+      document.getElementById('admin-pin-input').value = '';
+      document.getElementById('admin-pin-error').classList.add('hidden');
+      document.getElementById('admin-login-modal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('admin-pin-input').focus(), 100);
+    }
+
+    function closeAdminModal() {
+      document.getElementById('admin-login-modal').classList.add('hidden');
+      pendingTab = null;
+    }
+
+    function handleAdminLogin(e) {
+      e.preventDefault();
+      const inputPin = document.getElementById('admin-pin-input').value;
+      if (inputPin === ADMIN_PIN) {
+        isAdminUnlocked = true;
+        sessionStorage.setItem('tppk_admin_unlocked', 'true');
+        updateAdminUI();
+        const tabToOpen = pendingTab || 'dashboard';
+        closeAdminModal();
+        switchTab(tabToOpen);
+        showToast('Akses Admin TPPK dibuka.', '🔓');
+      } else {
+        document.getElementById('admin-pin-error').classList.remove('hidden');
+      }
+    }
+
+    function logoutAdmin() {
+      isAdminUnlocked = false;
+      sessionStorage.removeItem('tppk_admin_unlocked');
+      updateAdminUI();
+      switchTab('lapor');
+      showToast('Menu Admin TPPK telah dikunci kembali.', '🔒');
+    }
+
+    function switchTab(tabName) {
+      const protectedTabs = ['mitigasi', 'dashboard', 'gdrive'];
+      if (protectedTabs.includes(tabName) && !isAdminUnlocked) {
+        openAdminModal(tabName);
+        return;
+      }
+
+      ['lapor', 'mitigasi', 'dashboard', 'gdrive'].forEach(t => {
+        document.getElementById('tab-' + t).classList.add('hidden');
+        const btn = document.getElementById('tab-btn-' + t);
+        btn.className = 'tab-btn px-3.5 py-2 rounded-xl text-sm font-semibold transition whitespace-nowrap text-slate-600 hover:bg-slate-100';
+      });
+      document.getElementById('tab-' + tabName).classList.remove('hidden');
+      const activeBtn = document.getElementById('tab-btn-' + tabName);
+      activeBtn.className = 'tab-btn px-3.5 py-2 rounded-xl text-sm font-semibold transition whitespace-nowrap bg-teal-600 text-white shadow-sm';
+    }
+
+    // ==================== TOAST NOTIFICATION ====================
+    function showToast(msg, icon = '✅') {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      document.getElementById('toast-icon').textContent = icon;
+      toast.classList.remove('hidden');
+      setTimeout(() => toast.classList.add('hidden'), 3500);
+    }
+
+    // ==================== FORM PELAPORAN ====================
+    function toggleAnon() {
+      const isAnon = document.getElementById('is-anon').checked;
+      const box = document.getElementById('reporter-identity');
+      box.style.opacity = isAnon ? '0.45' : '1';
+      document.getElementById('reporter-name').disabled = isAnon;
+      document.getElementById('reporter-role').disabled = isAnon;
+    }
+
+    async function handleReportSubmit(e) {
+      e.preventDefault();
+      const submitBtn = document.getElementById('submit-btn');
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = '<span>Mengirim...</span>';
+
+      const isAnon = document.getElementById('is-anon').checked;
+      const category = document.querySelector('input[name="category"]:checked').value;
+
+      const newReport = {
+        id: 'LAP-' + Date.now().toString().slice(-6),
+        timestamp: new Date().toLocaleString('id-ID'),
+        reporterName: isAnon ? 'Anonim' : (document.getElementById('reporter-name').value.trim() || 'Anonim'),
+        reporterRole: isAnon ? '-' : document.getElementById('reporter-role').value,
+        category: category,
+        location: document.getElementById('incident-location').value,
+        urgency: document.getElementById('incident-urgency').value,
+        description: document.getElementById('incident-desc').value.trim(),
+        status: 'Menunggu',
+        synced: false
+      };
+
+      // Kirim ke Google Drive (Apps Script) jika URL sudah diatur
+      if (gasUrl) {
+        try {
+          await fetch(gasUrl, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(newReport)
+          });
+          newReport.synced = true;
+          showToast('Laporan terkirim & tersinkron ke Google Drive!', '☁️');
+        } catch (err) {
+          console.error(err);
+          showToast('Tersimpan lokal (gagal terhubung ke Drive).', '⚠️');
+        }
+      } else {
+        showToast('Laporan berhasil disimpan secara rahasia!', '✅');
+      }
+
+      reports.unshift(newReport);
+      localStorage.setItem(STORAGE_KEY_REPORTS, JSON.stringify(reports));
+      renderDashboard();
+      document.getElementById('report-form').reset();
+      toggleAnon();
+
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = '<span>Kirim Laporan Aman</span>';
+    }
+
+    // ==================== MITIGASI CHECKLIST ====================
+    function renderMitigasi() {
+      const container = document.getElementById('mitigasi-list');
+      container.innerHTML = '';
+      let doneCount = 0;
+
+      mitigasiItems.forEach(item => {
+        if (item.done) doneCount++;
+        const card = document.createElement('label');
+        card.className = `flex items-start gap-3.5 p-4 rounded-2xl border cursor-pointer transition ${
+          item.done ? 'bg-teal-50/70 border-teal-200' : 'bg-slate-50 border-slate-200 hover:bg-slate-100'
+        }`;
+        card.innerHTML = `
+          <input type="checkbox" ${item.done ? 'checked' : ''} onchange="toggleMitigasi(${item.id})" class="mt-1 w-5 h-5 rounded text-teal-600 focus:ring-teal-500" />
+          <div>
+            <p class="text-sm font-bold ${item.done ? 'text-teal-900 line-through' : 'text-slate-900'}">${item.title}</p>
+            <p class="text-xs text-slate-600 mt-0.5">${item.desc}</p>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+
+      const pct = Math.round((doneCount / mitigasiItems.length) * 100);
+      document.getElementById('mitigasi-progress').textContent = pct + '%';
+    }
+
+    function toggleMitigasi(id) {
+      mitigasiItems = mitigasiItems.map(item => item.id === id ? { ...item, done: !item.done } : item);
+      localStorage.setItem(STORAGE_KEY_MITIGASI, JSON.stringify(mitigasiItems));
+      renderMitigasi();
+    }
+
+    // ==================== DASHBOARD TPPK ====================
+    function renderDashboard() {
+      const tbody = document.getElementById('reports-tbody');
+      tbody.innerHTML = '';
+
+      let pending = 0, done = 0, synced = 0;
+      reports.forEach(r => {
+        if (r.status === 'Menunggu') pending++;
+        else done++;
+        if (r.synced) synced++;
+
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50 transition';
+        tr.innerHTML = `
+          <td class="py-3.5 px-3 text-xs text-slate-500 whitespace-nowrap">
+            <div class="font-bold text-slate-800">${r.id}</div>
+            <div>${r.timestamp}</div>
+          </td>
+          <td class="py-3.5 px-3">
+            <div class="font-semibold text-slate-800">${r.reporterName}</div>
+            <div class="text-xs text-slate-500">${r.reporterRole}</div>
+          </td>
+          <td class="py-3.5 px-3">
+            <span class="inline-block px-2 py-0.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold">${r.category}</span>
+            <div class="text-xs text-slate-500 mt-1">📍 ${r.location}</div>
+          </td>
+          <td class="py-3.5 px-3 text-xs text-slate-600 max-w-xs">${r.description}</td>
+          <td class="py-3.5 px-3 whitespace-nowrap">
+            <span class="px-2.5 py-1 rounded-full text-xs font-bold ${
+              r.status === 'Selesai' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'
+            }">${r.status}</span>
+            ${r.synced ? '<span title="Tersinkron Google Drive" class="ml-1 text-xs">☁️</span>' : ''}
+          </td>
+          <td class="py-3.5 px-3 text-right whitespace-nowrap">
+            <button onclick="toggleStatus('${r.id}')" class="text-xs font-bold text-teal-600 hover:underline mr-2">
+              ${r.status === 'Selesai' ? 'Buka Lagi' : 'Tandai Selesai'}
+            </button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      if (reports.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-sm text-slate-400">Belum ada laporan masuk.</td></tr>`;
+      }
+
+      document.getElementById('badge-count').textContent = reports.length;
+      document.getElementById('stat-total').textContent = reports.length;
+      document.getElementById('stat-pending').textContent = pending;
+      document.getElementById('stat-done').textContent = done;
+      document.getElementById('stat-synced').textContent = synced;
+    }
+
+    function toggleStatus(id) {
+      reports = reports.map(r => r.id === id ? { ...r, status: r.status === 'Selesai' ? 'Menunggu' : 'Selesai' } : r);
+      localStorage.setItem(STORAGE_KEY_REPORTS, JSON.stringify(reports));
+      renderDashboard();
+      showToast('Status laporan diperbarui.');
+    }
+
+    function clearAllReports() {
+      if (reports.length === 0) return;
+      reports = [];
+      localStorage.setItem(STORAGE_KEY_REPORTS, JSON.stringify(reports));
+      renderDashboard();
+      showToast('Semua data laporan lokal dibersihkan.', '🗑️');
+    }
+
+    // ==================== EKSPOR CSV & GOOGLE DRIVE ====================
+    function exportToCSV() {
+      if (reports.length === 0) {
+        showToast('Belum ada data untuk diekspor.', '⚠️');
+        return;
+      }
+      const headers = ['ID', 'Waktu', 'Pelapor', 'Peran', 'Kategori', 'Lokasi', 'Urgensi', 'Deskripsi', 'Status'];
+      const rows = reports.map(r => [
+        r.id, r.timestamp, r.reporterName, r.reporterRole, r.category, r.location, r.urgency,
+        `"${r.description.replace(/"/g, '""')}"`, r.status
+      ]);
+      const csvContent = [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Laporan-Anti-Bullying-SD-${new Date().toISOString().slice(0,10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('File CSV diunduh! Siap diunggah ke Google Drive.', '📥');
+    }
+
+    function saveGDriveUrl() {
+      gasUrl = document.getElementById('gas-url-input').value.trim();
+      localStorage.setItem(STORAGE_KEY_GAS_URL, gasUrl);
+      updateGDriveBanner();
+      showToast(gasUrl ? 'Koneksi Google Drive disimpan!' : 'Kembali ke mode lokal.');
+    }
+
+    function updateGDriveBanner() {
+      const banner = document.getElementById('gdrive-status-banner');
+      const dot = document.getElementById('gdrive-dot');
+      const text = document.getElementById('gdrive-status-text');
+      if (gasUrl) {
+        banner.className = 'mb-6 bg-emerald-50 border border-emerald-200 rounded-2xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
+        text.className = 'text-sm text-emerald-900';
+        text.textContent = 'Terhubung ke Google Drive — Setiap laporan baru akan otomatis dikirim ke Spreadsheet sekolah.';
+      } else {
+        banner.className = 'mb-6 bg-amber-50 border border-amber-200 rounded-2xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse';
+        text.className = 'text-sm text-amber-900';
+        text.textContent = 'Mode Lokal Aktif — Laporan tersimpan di perangkat ini. Hubungkan ke Google Drive agar tersinkron otomatis.';
+      }
+    }
+
+    function copyGasCode() {
+      const code = document.getElementById('gas-code').textContent;
+      const textarea = document.createElement('textarea');
+      textarea.value = code;
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textarea);
+      showToast('Kode Apps Script berhasil disalin!', '📋');
+    }
+  </script>
+</body>
+</html>
